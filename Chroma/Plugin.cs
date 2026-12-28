@@ -2,6 +2,7 @@
 using Chroma.Installers;
 using Chroma.Lighting;
 using Chroma.Settings;
+using Chroma.Util;
 using Heck.Animation;
 using Heck.Patcher;
 using IPA;
@@ -25,6 +26,7 @@ internal class Plugin
     public Plugin(Logger pluginLogger, IPA.Config.Config conf, Zenjector zenjector)
     {
         Log = pluginLogger;
+        CjkFontFallback.Init(pluginLogger);
 
         ChromaSettableSettings.SetupSettableSettings();
         Task.Run(LightIDTableManager.InitTable);

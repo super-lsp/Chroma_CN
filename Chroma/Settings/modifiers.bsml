@@ -2,17 +2,17 @@
 >
   <vertical horizontal-fit='PreferredSize' vertical-fit='PreferredSize' preferred-width='90' spacing='0'
             anchor-max-y='1.35'>
-    <bool-setting text='Use Custom Environment' value='environmentenabled' apply-on-change='true'
-                  hover-hint='Yay custom environments!!!'/>
-    <dropdown-list-setting text='Custom Environment' value='environment' apply-on-change='true'
+    <bool-setting text='使用自定义环境' value='environmentenabled' apply-on-change='true'
+                  hover-hint='太棒了，自定义环境！'/>
+    <dropdown-list-setting text='自定义环境' value='environment' apply-on-change='true'
                            options='environmentoptions'
                            formatter='environmentformat'/>
-    <bool-setting text='Disable Environment Enhancements' value='platform' apply-on-change='true'
-                  hover-hint='Stop custom maps from managing the environment.'/>
-    <bool-setting text='Disable Note Coloring' value='notecolors' apply-on-change='true' hover-hint='Blame Mawntee.'/>
-    <bool-setting text='Disable Chroma Events' value='rgbevents' apply-on-change='true'
-                  hover-hint='Disable everything Chroma, but you&apos;ll break my heart.'/>
-    <bool-setting text='Force Zen Mode Walls' value='zenwalls' apply-on-change='true'
-                  hover-hint='Forces walls to be enabled in the Zen Mode modifier.'/>
+    <bool-setting text='禁用环境增强' value='platform' apply-on-change='true'
+                  hover-hint='阻止自定义谱面管理环境。'/>
+    <bool-setting text='禁用音符着色' value='notecolors' apply-on-change='true' hover-hint='要怪就怪 Mawntee。'/>
+    <bool-setting text='禁用 Chroma 事件' value='rgbevents' apply-on-change='true'
+                  hover-hint='禁用 Chroma 的全部功能，但你会伤透我的心。'/>
+    <bool-setting text='强制禅模式墙体' value='zenwalls' apply-on-change='true'
+                  hover-hint='强制在禅模式修改器中启用墙体。'/>
   </vertical>
 </bg>

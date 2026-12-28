@@ -1,0 +1,431 @@
+diff --git a/Chroma/Chroma.csproj b/Chroma/Chroma.csproj
+index 4d7869b..596b699 100644
+--- a/Chroma/Chroma.csproj
++++ b/Chroma/Chroma.csproj
+@@ -6,14 +6,20 @@
+     <LangVersion>latest</LangVersion>
+     <Nullable>enable</Nullable>
+     <Configurations>Debug-1.29.1;Release-1.29.1;Debug-1.34.2;Release-1.34.2;Debug-1.37.1;Release-1.37.1;Debug-1.39.1;Release-1.39.1;Debug-1.40.3;Release-1.40.3</Configurations>
++    <GameVersion>1.40.3</GameVersion>
++    <GenerateManifest>true</GenerateManifest>
++    <BSMTProjectType>BSIPA</BSMTProjectType>
++    <DefineConstants Condition="'$(Configuration)' == 'Release-1.40.3'">$(DefineConstants);LATEST</DefineConstants>
++    <DefineConstants Condition="'$(Configuration)' == 'Debug-1.40.3'">$(DefineConstants);LATEST</DefineConstants>
+   </PropertyGroup>
+ 
+   <PropertyGroup>
+     <PluginId>Chroma</PluginId>
+-    <PluginName>Chroma</PluginName>
+-    <Author>Aeroluna</Author>
+-    <Version>2.9.20</Version>
+-    <Description>Chroma™ boasts the most power in color customization you've ever seen, allowing mappers to customize blocks, lights, sabers, and barriers into not just one but multiple colors!</Description>
++    <PluginName>Chroma 色彩扩展</PluginName>
++    <Author>Aeroluna（汉化：super-lsp）</Author>
++    <Authors>Aeroluna（汉化：super-lsp）</Authors>
++    <Version>2.9.20+1.40.3</Version>
++    <Description>Chroma 提供强大的颜色自定义能力，允许谱面作者将方块、灯光、光剑和墙体自定义为多种颜色，并支持自定义环境与灯光增强。</Description>
+   </PropertyGroup>
+   <ItemGroup>
+     <DependsOn Include="Heck" Version="^1.7.0"/>
+@@ -38,6 +44,7 @@
+     <Reference Include="CustomJSONData" HintPath="$(BeatSaberDir)\Plugins\CustomJSONData.dll"/>
+     <Reference Include="DataModels" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\DataModels.dll" Publicize="true"/>
+     <Reference Include="GameplayCore" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\GameplayCore.dll"/>
++    <Reference Include="Heck" HintPath="$(BeatSaberDir)\Plugins\Heck.dll"/>
+     <Reference Include="HMLib" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\HMLib.dll"/>
+     <Reference Include="HMRendering" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\HMRendering.dll" Publicize="true"/>
+     <Reference Include="IPA.Loader" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\IPA.Loader.dll"/>
+@@ -46,6 +53,7 @@
+     <Reference Include="Rendering" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\Rendering.dll" Publicize="true"/>
+     <Reference Include="SiraUtil" HintPath="$(BeatSaberDir)\Plugins\SiraUtil.dll"/>
+     <Reference Include="Tweening" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\Tweening.dll"/>
++    <Reference Include="Unity.TextMeshPro" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\Unity.TextMeshPro.dll"/>
+     <Reference Include="Unity.Addressables" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\Unity.Addressables.dll"/>
+     <Reference Include="Unity.ResourceManager" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\Unity.ResourceManager.dll"/>
+     <Reference Include="UnityEngine.CoreModule" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\UnityEngine.CoreModule.dll"/>
+@@ -57,19 +65,14 @@
+     <Reference Include="Zenject-usage" HintPath="$(BeatSaberDir)\Beat Saber_Data\Managed\Zenject-usage.dll"/>
+   </ItemGroup>
+ 
+-  <ItemGroup>
+-    <ProjectReference Include="..\Heck\Heck.csproj"/>
+-  </ItemGroup>
+-
+   <ItemGroup>
+     <EmbeddedResource Include="LightIDTables\*.json"/>
+     <EmbeddedResource Include="Settings\modifiers.bsml"/>
+   </ItemGroup>
+ 
+   <ItemGroup>
+-    <PackageReference Include="BeatSaberModdingTools.Tasks.Luna" Version="2.1.0"/>
+-    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.*"/>
+-    <PackageReference Include="LunaBSMod.Tasks" Version="1.1.0"/>
++    <PackageReference Include="BeatSaberModdingTools.Tasks" Version="2.0.0-beta7"/>
++    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2"/>
+     <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.354"/>
+   </ItemGroup>
+ </Project>
+diff --git a/Chroma/Plugin.cs b/Chroma/Plugin.cs
+index b2ea290..0587070 100644
+--- a/Chroma/Plugin.cs
++++ b/Chroma/Plugin.cs
+@@ -2,6 +2,7 @@
+ using Chroma.Installers;
+ using Chroma.Lighting;
+ using Chroma.Settings;
++using Chroma.Util;
+ using Heck.Animation;
+ using Heck.Patcher;
+ using IPA;
+@@ -25,6 +26,7 @@ internal class Plugin
+     public Plugin(Logger pluginLogger, IPA.Config.Config conf, Zenjector zenjector)
+     {
+         Log = pluginLogger;
++        CjkFontFallback.Init(pluginLogger);
+ 
+         ChromaSettableSettings.SetupSettableSettings();
+         Task.Run(LightIDTableManager.InitTable);
+diff --git a/Chroma/Settings/ChromaSettingsUI.cs b/Chroma/Settings/ChromaSettingsUI.cs
+index 79c881a..8ce3388 100644
+--- a/Chroma/Settings/ChromaSettingsUI.cs
++++ b/Chroma/Settings/ChromaSettingsUI.cs
+@@ -11,7 +11,8 @@ namespace Chroma.Settings;
+ 
+ internal class ChromaSettingsUI : IInitializable, IDisposable
+ {
+-    private const string NO_ENVIRONMENT = "None";
++    private const string NO_ENVIRONMENT = "无";
++    private const string TAB_NAME = "Chroma 色彩";
+ 
+     private readonly Config _config;
+     private readonly GameplaySetup _gameplaySetup;
+@@ -57,12 +58,12 @@ internal class ChromaSettingsUI : IInitializable, IDisposable
+ 
+     public void Initialize()
+     {
+-        _gameplaySetup.AddTab("Chroma", "Chroma.Settings.modifiers.bsml", this);
++        _gameplaySetup.AddTab(TAB_NAME, "Chroma.Settings.modifiers.bsml", this);
+     }
+ 
+     public void Dispose()
+     {
+-        _gameplaySetup.RemoveTab("Chroma");
++        _gameplaySetup.RemoveTab(TAB_NAME);
+     }
+ 
+     // TODO: do a comparison instead of just always wiping the cache
+diff --git a/Chroma/Settings/Config.cs b/Chroma/Settings/Config.cs
+index d1bcb9b..a5d2be5 100644
+--- a/Chroma/Settings/Config.cs
++++ b/Chroma/Settings/Config.cs
+@@ -12,17 +12,17 @@ namespace Chroma.Settings;
+ 
+ internal static class ChromaSettableSettings
+ {
+-    internal static SettableSetting<bool> ChromaEventsDisabledSetting { get; } = new("Chroma", "Disable Chroma Events");
++    internal static SettableSetting<bool> ChromaEventsDisabledSetting { get; } = new("Chroma", "禁用 Chroma 事件");
+ 
+     internal static SettableSetting<bool> CustomEnvironmentEnabledSetting { get; } =
+-        new("Chroma", "Use Custom Environment");
++        new("Chroma", "使用自定义环境");
+ 
+     internal static SettableSetting<bool> EnvironmentEnhancementsDisabledSetting { get; } =
+-        new("Chroma", "Disable Environment Enhancements");
++        new("Chroma", "禁用环境增强");
+ 
+-    internal static SettableSetting<bool> ForceZenWallsEnabledSetting { get; } = new("Chroma", "Force Zen Mode Walls");
++    internal static SettableSetting<bool> ForceZenWallsEnabledSetting { get; } = new("Chroma", "强制禅模式墙体");
+ 
+-    internal static SettableSetting<bool> NoteColoringDisabledSetting { get; } = new("Chroma", "Disable Note Coloring");
++    internal static SettableSetting<bool> NoteColoringDisabledSetting { get; } = new("Chroma", "禁用音符着色");
+ 
+     internal static void SetupSettableSettings()
+     {
+diff --git a/Chroma/Settings/modifiers.bsml b/Chroma/Settings/modifiers.bsml
+index 26c7ce2..eb90213 100644
+--- a/Chroma/Settings/modifiers.bsml
++++ b/Chroma/Settings/modifiers.bsml
+@@ -2,17 +2,17 @@
+ >
+   <vertical horizontal-fit='PreferredSize' vertical-fit='PreferredSize' preferred-width='90' spacing='0'
+             anchor-max-y='1.35'>
+-    <bool-setting text='Use Custom Environment' value='environmentenabled' apply-on-change='true'
+-                  hover-hint='Yay custom environments!!!'/>
+-    <dropdown-list-setting text='Custom Environment' value='environment' apply-on-change='true'
++    <bool-setting text='使用自定义环境' value='environmentenabled' apply-on-change='true'
++                  hover-hint='太棒了，自定义环境！'/>
++    <dropdown-list-setting text='自定义环境' value='environment' apply-on-change='true'
+                            options='environmentoptions'
+                            formatter='environmentformat'/>
+-    <bool-setting text='Disable Environment Enhancements' value='platform' apply-on-change='true'
+-                  hover-hint='Stop custom maps from managing the environment.'/>
+-    <bool-setting text='Disable Note Coloring' value='notecolors' apply-on-change='true' hover-hint='Blame Mawntee.'/>
+-    <bool-setting text='Disable Chroma Events' value='rgbevents' apply-on-change='true'
+-                  hover-hint='Disable everything Chroma, but you&apos;ll break my heart.'/>
+-    <bool-setting text='Force Zen Mode Walls' value='zenwalls' apply-on-change='true'
+-                  hover-hint='Forces walls to be enabled in the Zen Mode modifier.'/>
++    <bool-setting text='禁用环境增强' value='platform' apply-on-change='true'
++                  hover-hint='阻止自定义谱面管理环境。'/>
++    <bool-setting text='禁用音符着色' value='notecolors' apply-on-change='true' hover-hint='要怪就怪 Mawntee。'/>
++    <bool-setting text='禁用 Chroma 事件' value='rgbevents' apply-on-change='true'
++                  hover-hint='禁用 Chroma 的全部功能，但你会伤透我的心。'/>
++    <bool-setting text='强制禅模式墙体' value='zenwalls' apply-on-change='true'
++                  hover-hint='强制在禅模式修改器中启用墙体。'/>
+   </vertical>
+ </bg>
+diff --git a/Chroma/Util/CjkFontFallback.cs b/Chroma/Util/CjkFontFallback.cs
+new file mode 100644
+index 0000000..bf011a2
+--- /dev/null
++++ b/Chroma/Util/CjkFontFallback.cs
+@@ -0,0 +1,136 @@
++using System;
++using System.Linq;
++using System.Threading.Tasks;
++using BeatSaberMarkupLanguage;
++using BeatSaberMarkupLanguage.Util;
++using IPA.Utilities.Async;
++using TMPro;
++
++namespace Chroma.Util;
++
++/// <summary>
++/// 中文字体兜底：BSML 1.12.x 会移除游戏自带的中日韩 fallback 字体，
++/// 这里在系统字体加载完成、主菜单出现后把 Windows 中文字体挂到 BSML 主字体上。
++/// 任何一步失败只写日志，不抛异常、不影响插件加载。
++/// </summary>
++internal static class CjkFontFallback
++{
++    private const int MAX_ATTEMPTS = 300;
++    private const int RETRY_DELAY_MS = 100;
++
++    private static readonly string[] _candidateFamilies =
++    {
++        "Microsoft YaHei UI",
++        "Microsoft YaHei",
++        "Microsoft JhengHei UI",
++        "SimSun",
++    };
++
++    private static IPA.Logging.Logger? _log;
++
++    internal static void Init(IPA.Logging.Logger log)
++    {
++        _log = log;
++        Task.Run(ApplyWhenReadyAsync);
++    }
++
++    private static async Task ApplyWhenReadyAsync()
++    {
++        try
++        {
++            await FontManager.AsyncLoadSystemFonts();
++        }
++        catch (Exception ex)
++        {
++            _log?.Warn("CJK font fallback: 系统字体加载失败：" + ex.Message);
++            return;
++        }
++
++        try
++        {
++            await MainMenuAwaiter.WaitForMainMenuAsync();
++        }
++        catch (Exception ex)
++        {
++            _log?.Warn("CJK font fallback: 等待主菜单失败：" + ex.Message);
++            return;
++        }
++
++        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++)
++        {
++            try
++            {
++                bool done = await UnityMainThreadTaskScheduler.Factory.StartNew(ApplyOnMainThread);
++                if (done)
++                {
++                    return;
++                }
++            }
++            catch (Exception ex)
++            {
++                _log?.Warn("CJK font fallback: 应用字体失败：" + ex.Message);
++                return;
++            }
++
++            await Task.Delay(RETRY_DELAY_MS);
++        }
++
++        _log?.Warn("CJK font fallback: 超时仍未拿到 BSML 主字体，已放弃");
++    }
++
++    private static bool ApplyOnMainThread()
++    {
++        TMP_FontAsset mainFont = BeatSaberUI.MainTextFont;
++        if (mainFont == null)
++        {
++            return false;
++        }
++
++        var fallbacks = mainFont.fallbackFontAssetTable;
++        if (fallbacks == null)
++        {
++            return true;
++        }
++
++        int added = 0;
++        int existing = 0;
++        foreach (string family in _candidateFamilies)
++        {
++            try
++            {
++                if (!FontManager.TryGetTMPFontByFamily(family, out TMP_FontAsset font) || font == null)
++                {
++                    continue;
++                }
++
++                if (fallbacks.Any(x => x != null && x.name == font.name))
++                {
++                    existing++;
++                    continue;
++                }
++
++                fallbacks.Add(font);
++                added++;
++            }
++            catch (Exception ex)
++            {
++                _log?.Warn("CJK font fallback: 加载字体 \"" + family + "\" 失败：" + ex.Message);
++            }
++        }
++
++        if (added > 0)
++        {
++            _log?.Info("CJK font fallback: 已挂载 " + added + " 个中文字体到 BSML 主字体");
++        }
++        else if (existing > 0)
++        {
++            _log?.Info("CJK font fallback: 中文字体已在 BSML 主字体 fallback 链中（" + existing + " 个），无需重复挂载");
++        }
++        else
++        {
++            _log?.Warn("CJK font fallback: 没有找到可用的中文字体（可能需要安装微软雅黑）");
++        }
++
++        return true;
++    }
++}
+\ No newline at end of file
+diff --git a/Directory.Build.targets b/Directory.Build.targets
+index 37ddf6f..fdbd5cc 100644
+--- a/Directory.Build.targets
++++ b/Directory.Build.targets
+@@ -4,7 +4,7 @@
+   <PropertyGroup>
+     <DisableZipRelease>false</DisableZipRelease>
+   </PropertyGroup>
+-  <Target Name="Modified_ZipRelease" AfterTargets="Build" DependsOnTargets="BSMT_AfterBuild;CopyToArtifactDestination" Condition="'$(DefineConstants.Contains(RELEASE))'">
++  <Target Name="Modified_ZipRelease" AfterTargets="Build" DependsOnTargets="BSMT_AfterBuild;CopyToArtifactDestination" Condition="'$(DefineConstants.Contains(RELEASE))' AND '$(DisableZipRelease)' != 'true'">
+     <Message Text="Target: Modified_ZipRelease" Importance="high"/>
+     <PropertyGroup>
+       <!--Set 'ArtifactName' if it failed before.-->
+diff --git a/README.md b/README.md
+index 8111bc4..557b672 100644
+--- a/README.md
++++ b/README.md
+@@ -1,64 +1,44 @@
+-# Heck
++# Chroma 色彩扩展（Chroma）简体中文汉化
+ 
+-heck.
++Beat Saber 插件 [Chroma](https://github.com/Aeroluna/Heck)（`Chroma` 子项目）的简体中文汉化。Chroma 允许谱面作者自定义方块、灯光、光剑和墙体的颜色，并提供自定义环境与灯光增强功能。
+ 
+-[//why the heck are you looking at the raw you little creep]: #
++- 游戏内显示名：**Chroma 色彩扩展**
++- 设置面板标签页：**Chroma 色彩**
++- 上游基线：Aeroluna/Heck 提交 `7a0a9cf`（Chroma 版本 `2.9.20`）
++- manifest 声明适配游戏版本：`1.40.3`
++- 汉化：**super-lsp**
++- 发布仓库：<https://github.com/super-lsp/Chroma_CN>（分支 `汉化-1.40.3`，Release `v2.9.20-zh`）
+ 
+-These mods are all about giving the mapper more power to make amazing maps! These features range from moving walls
+-around mid-flight, creating fake notes, and even coloring bombs, all on a pre-programmed path. Together these mods can
+-be installed by a user and will activate on a map that requires these mods. Combining these mods in one map culminates
+-into something called a [modhcart](https://youtu.be/5xA3iR5v-Rk) (C18H27NO3 - Mapped by Mawntee).
++## 汉化内容
+ 
+-Join the Discord here: [https://discord.gg/rrZf3kapeh](https://discord.gg/rrZf3kapeh)
++- 汉化设置面板 `Chroma/Settings/modifiers.bsml` 全部 6 个开关、自定义环境下拉项与 5 条悬停提示；无自定义环境时下拉项显示为「无」。
++- 汉化 `Chroma/Settings/ChromaSettingsUI.cs` 中的设置标签页名称为「Chroma 色彩」，并汉化 `Chroma/Settings/Config.cs` 中 `SettableSettings` 的 5 个玩家可见显示名（内部注册键保持不变）。
++- manifest 显示名改为「Chroma 色彩扩展」，作者追加「汉化：super-lsp」，简介中文化。
++- 新增 `Chroma/Util/CjkFontFallback.cs`，在进入主菜单后为 BSML 主字体挂载微软雅黑等中文字体，避免中文显示为方块。
+ 
+-## Documentation
++## 安装
+ 
+-For any mappers interested in using any of these mods, please visit the wiki at [https://heck.aeroluna.dev/](https://heck.aeroluna.dev/)
++1. 退出 Beat Saber，备份 `Beat Saber\Plugins\Chroma.dll`。
++2. 下载 Release 中的 `Chroma.dll` 复制到 `Beat Saber\Plugins\`，或解压 `Chroma-2.9.20-zh.zip` 到游戏根目录（内含 `Plugins/Chroma.dll`）。
++3. 启动游戏，在选歌界面的玩法设置中打开「Chroma 色彩」标签页查看中文选项。
+ 
+-The wiki is NOT a tutorial for mapping, json editing, or scripting. Instead, it lists all the features within all of
+-the mods and their respective syntax.
++依赖：
+ 
+-## Capabilities
++- `Heck` ^1.7.0
++- `BeatSaberMarkupLanguage` ^1.6.3
++- `BSIPA` ^4.2.2
++- `CustomJSONData` ^2.6.3
++- `LookupID` ^1.0.1
++- `SiraUtil` ^3.0.5
+ 
+-### Heck
++## 构建说明
+ 
+-- Having undescriptive description.
+-- Handle tracks and track animation events.
+-- Allows mods to dynamically patch and unpatch their Harmony patches.
+-- Adds `_settings` field which allows mappers to recommend certain settings/modifiers.
+-- Any other shared code between these mods below
++本仓库沿用上游 Aeroluna/Heck 多项目结构，汉化仅修改 `Chroma/` 子项目与根构建配置。为便于本地构建，`Chroma.csproj` 使用标准 `BeatSaberModdingTools.Tasks` 2.0.0-beta7 并直接引用游戏内 `Plugins/Heck.dll`；在配置好 Beat Saber 引用路径的 Windows 环境执行 `dotnet build Chroma/Chroma.csproj -c Release-1.40.3`。
+ 
+-### NoodleExtensions
++## 身份策略
+ 
+-This adds a host of new things you can do with your maps with a focus on manipulating the transforms of notes and walls.
++与官方同名替换（`id=Chroma`、`Chroma.dll`），配置目录与其他模组依赖自然沿用；管理器更新官方版后重新覆盖汉化 DLL 即可。
+ 
+-MAPPERS: EITHER USE MAPPING EXTENSIONS OR NOODLE EXTENSIONS, DO NOT USE BOTH AT THE SAME TIME. Noodle Extensions is
+-meant to completely replace Mapping Extensions, as they both do the same thing. Having both requirements can break some
+-features.
++## 上游与授权
+ 
+-NOODLE EXTENSIONS WILL NOT READ MAPS THAT USE MAPPING EXTENSIONS. YOU HAVE TO INSTALL MAPPING EXTENSIONS FOR THOSE. (You
+-can have both of the mods installed at once)
+-
+-### Chroma
+-
+-Chroma™ boasts the most power in color customization you've ever seen, allowing mappers to customize blocks, lights,
+-sabers, and barriers into not just one but multiple colors! Also contains an API that lets other mods color these things
+-as well. (See [Technicolor](https://github.com/Aeroluna/Technicolor))
+-
+-## Getting Help
+-
+-Found a bug? Please report it! The worst thing you can do is discover a bug and silently grumble about it to yourself. I
+-can only fix bugs that I know about.
+-
+-Reporting a bug? Please Do not DM me on discord! Open an issue in the issue tracker. This makes it far easier to keep
+-track of your bug and if you DM me, I'll probably forget (opening an issue pings me on discord anyways). Need to contact
+-me for any other reason? Reach me at `aeroluna`
+-
+-[https://github.com/Aeroluna/Heck/issues](https://github.com/Aeroluna/Heck/issues)
+-
+-Be sure to include a log file when applicable!
+-
+-## Supporting
+-
+-I (Aeroluna) am the sole maintainer of all these mods. If you enjoy any of them, please support me over
+-at my [Ko-Fi](https://ko-fi.com/aeroluna) as it is all very much appreciated!
++上游代码与许可证见 <https://github.com/Aeroluna/Heck> 与仓库内 `LICENSE`；本仓库仅提供简体中文汉化，遵循上游许可证。
+\ No newline at end of file

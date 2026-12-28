@@ -11,7 +11,8 @@ namespace Chroma.Settings;
 
 internal class ChromaSettingsUI : IInitializable, IDisposable
 {
-    private const string NO_ENVIRONMENT = "None";
+    private const string NO_ENVIRONMENT = "无";
+    private const string TAB_NAME = "Chroma 色彩";
 
     private readonly Config _config;
     private readonly GameplaySetup _gameplaySetup;
@@ -57,12 +58,12 @@ internal class ChromaSettingsUI : IInitializable, IDisposable
 
     public void Initialize()
     {
-        _gameplaySetup.AddTab("Chroma", "Chroma.Settings.modifiers.bsml", this);
+        _gameplaySetup.AddTab(TAB_NAME, "Chroma.Settings.modifiers.bsml", this);
     }
 
     public void Dispose()
     {
-        _gameplaySetup.RemoveTab("Chroma");
+        _gameplaySetup.RemoveTab(TAB_NAME);
     }
 
     // TODO: do a comparison instead of just always wiping the cache

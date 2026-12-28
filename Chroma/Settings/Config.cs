@@ -12,17 +12,17 @@ namespace Chroma.Settings;
 
 internal static class ChromaSettableSettings
 {
-    internal static SettableSetting<bool> ChromaEventsDisabledSetting { get; } = new("Chroma", "Disable Chroma Events");
+    internal static SettableSetting<bool> ChromaEventsDisabledSetting { get; } = new("Chroma", "禁用 Chroma 事件");
 
     internal static SettableSetting<bool> CustomEnvironmentEnabledSetting { get; } =
-        new("Chroma", "Use Custom Environment");
+        new("Chroma", "使用自定义环境");
 
     internal static SettableSetting<bool> EnvironmentEnhancementsDisabledSetting { get; } =
-        new("Chroma", "Disable Environment Enhancements");
+        new("Chroma", "禁用环境增强");
 
-    internal static SettableSetting<bool> ForceZenWallsEnabledSetting { get; } = new("Chroma", "Force Zen Mode Walls");
+    internal static SettableSetting<bool> ForceZenWallsEnabledSetting { get; } = new("Chroma", "强制禅模式墙体");
 
-    internal static SettableSetting<bool> NoteColoringDisabledSetting { get; } = new("Chroma", "Disable Note Coloring");
+    internal static SettableSetting<bool> NoteColoringDisabledSetting { get; } = new("Chroma", "禁用音符着色");
 
     internal static void SetupSettableSettings()
     {
